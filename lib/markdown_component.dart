@@ -6,6 +6,7 @@ import 'package:gpt_markdown/custom_widgets/custom_divider.dart';
 import 'package:gpt_markdown/custom_widgets/custom_error_image.dart';
 import 'package:gpt_markdown/custom_widgets/custom_rb_cb.dart';
 import 'package:gpt_markdown/custom_widgets/unordered_ordered_list.dart';
+import 'package:gpt_markdown/gpt_markdown.dart';
 import 'md_widget.dart';
 
 /// Markdown components
@@ -817,27 +818,29 @@ class ATagMd extends InlineMd {
     if (match?[1] == null && match?[2] == null) {
       return const TextSpan();
     }
+    final String linkText = "${match?[1]}";
+    final String linkUrl = "${match?[2]}";
+    final TextStyle baseStyle = style ?? const TextStyle();
+    final linkBuilder = GptMarkdownLinkConfig.maybeOf(context)?.linkBuilder;
+    final Widget child = linkBuilder != null
+        ? linkBuilder(context, linkText, linkUrl, baseStyle)
+        : Text.rich(
+            TextSpan(
+              text: linkText,
+              style: baseStyle.copyWith(
+                color: Colors.blueAccent,
+                decorationColor: Colors.blue,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+            textDirection: textDirection,
+          );
     return WidgetSpan(
-      alignment: PlaceholderAlignment.baseline,
+      alignment: linkBuilder != null ? PlaceholderAlignment.middle : PlaceholderAlignment.baseline,
       baseline: TextBaseline.alphabetic,
       child: GestureDetector(
-        onTap: () {
-          if (onLinkTab == null) {
-            return;
-          }
-          onLinkTab("${match?[2]}", "${match?[1]}");
-        },
-        child: Text.rich(
-          TextSpan(
-            text: "${match?[1]}",
-            style: (style ?? const TextStyle()).copyWith(
-              color: Colors.blueAccent,
-              decorationColor: Colors.blue,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-          textDirection: textDirection,
-        ),
+        onTap: () => onLinkTab?.call(linkUrl, linkText),
+        child: child,
       ),
     );
   }

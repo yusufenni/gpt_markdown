@@ -4,6 +4,29 @@ import 'package:flutter/material.dart';
 
 import 'md_widget.dart';
 
+/// Custom builder for inline markdown links. Return the visual for the link;
+/// the tap is handled by the markdown widget via `onLinkTab`.
+typedef GptLinkBuilder = Widget Function(
+  BuildContext context,
+  String text,
+  String url,
+  TextStyle style,
+);
+
+/// Carries an optional [linkBuilder] down to the inline link component so link
+/// styling can be customized without threading it through every span signature.
+class GptMarkdownLinkConfig extends InheritedWidget {
+  const GptMarkdownLinkConfig({super.key, required this.linkBuilder, required super.child});
+
+  final GptLinkBuilder? linkBuilder;
+
+  static GptMarkdownLinkConfig? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GptMarkdownLinkConfig>();
+
+  @override
+  bool updateShouldNotify(GptMarkdownLinkConfig oldWidget) => oldWidget.linkBuilder != linkBuilder;
+}
+
 /// This widget create a full markdown widget as a column view.
 class TexMarkdown extends StatelessWidget {
   const TexMarkdown(
@@ -19,6 +42,7 @@ class TexMarkdown extends StatelessWidget {
     this.latexBuilder,
     this.codeBuilder,
     this.maxLines,
+    this.linkBuilder,
   });
   final TextDirection textDirection;
   final String data;
@@ -28,12 +52,10 @@ class TexMarkdown extends StatelessWidget {
   final void Function(String url, String title)? onLinkTab;
   final String Function(String tex)? latexWorkaround;
   final int? maxLines;
-  final Widget Function(
-          BuildContext context, String tex, TextStyle style, bool inline)?
-      latexBuilder;
+  final Widget Function(BuildContext context, String tex, TextStyle style, bool inline)? latexBuilder;
   final bool followLinkColor;
-  final Widget Function(BuildContext context, String name, String code)?
-      codeBuilder;
+  final Widget Function(BuildContext context, String name, String code)? codeBuilder;
+  final GptLinkBuilder? linkBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +80,7 @@ class TexMarkdown extends StatelessWidget {
         },
       );
     }
-    return ClipRRect(
+    Widget markdown = ClipRRect(
         child: MdWidget(
       tex,
       textDirection: textDirection,
@@ -72,5 +94,9 @@ class TexMarkdown extends StatelessWidget {
       codeBuilder: codeBuilder,
       maxLines: maxLines,
     ));
+    if (linkBuilder != null) {
+      markdown = GptMarkdownLinkConfig(linkBuilder: linkBuilder, child: markdown);
+    }
+    return markdown;
   }
 }
